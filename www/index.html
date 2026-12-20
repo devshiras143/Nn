@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" id="themeColorMeta" content="#ecedf4">
+  <meta name="color-scheme" content="light dark">
+  <title>Piping Engineering Calculators - Ultimate</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="app-bar">
+  <button class="back-btn" id="backBtn" type="button" aria-label="Back">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+  </button>
+  <div class="logo" aria-hidden="true">PE</div>
+  <h1 id="appTitle">
+    Piping Engineering
+    <small>Ultimate Calculator Suite • v6.0</small>
+  </h1>
+  <button class="icon-btn" id="importBtn" type="button" title="Import/Export" aria-label="Import Export">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+  </button>
+  <button class="icon-btn" id="themeToggle" type="button" title="Toggle theme" aria-label="Toggle theme">
+    <svg id="themeIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+  </button>
+</header>
+
+<main class="container" id="homeView">
+  <div class="section-header">
+    <h2>Built-in Calculators <span class="count" id="builtinCount">0</span></h2>
+  </div>
+  <div class="calc-grid" id="builtinGrid"></div>
+
+  <div class="section-header">
+    <h2>Custom Formulas <span class="count" id="customCount">0</span></h2>
+    <div class="actions">
+      <button class="btn btn-tonal btn-sm" id="addCustomBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        Add Custom
+      </button>
+    </div>
+  </div>
+  <div class="calc-grid" id="customGrid"></div>
+  <div id="customEmpty" class="empty-state" style="display:none">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    <p>No custom formulas yet.<br>Tap "Add Custom" to create your own!</p>
+  </div>
+</main>
+
+<main class="container detail-page" id="detailView">
+  <div class="page-header" id="pageHeader"></div>
+
+  <div class="section">
+    <div class="section-title"><span class="num">1</span> Diagram</div>
+    <div class="diagram-box" id="diagramBox"></div>
+    <div class="diagram-caption" id="diagramCaption"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="num">2</span> Formula (Textbook)</div>
+    <div class="formula-box" id="formulaBox"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">
+      <span class="num">3</span> Input Values
+      <span class="live-indicator">LIVE</span>
+    </div>
+    <form id="calcForm" novalidate>
+      <div class="form-grid" id="formGrid"></div>
+      <div class="btn-group">
+        <button type="button" class="btn btn-outline" id="resetBtn">Reset</button>
+        <button type="button" class="btn btn-text" id="copyBtn" style="display:none">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>
+          Copy
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="num">4</span> Answers</div>
+    <div class="result-box waiting active" id="resultBox">
+      <div class="result-title">Waiting for Input</div>
+      <div class="result-main" style="font-size:20px;">—</div>
+      <div class="result-sub">Start typing values above — results update in real-time</div>
+    </div>
+  </div>
+</main>
+
+<!-- Custom Formula Modal -->
+<div class="modal-overlay" id="customModal" role="dialog" aria-modal="true" aria-labelledby="customModalTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="customModalTitle">Create Custom Formula <small>Build your own calculator</small></h2>
+      <button class="icon-btn" id="customModalClose" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="customModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="customCancelBtn" type="button">Cancel</button>
+      <button class="btn btn-primary" id="customSaveBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+        Save Formula
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Import/Export Modal -->
+<div class="modal-overlay" id="ioModal" role="dialog" aria-modal="true" aria-labelledby="ioModalTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="ioModalTitle">Import / Export Data <small>Backup and restore your formulas</small></h2>
+      <button class="icon-btn" id="ioModalClose" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="section" style="margin-bottom:16px">
+        <div class="section-title"><span class="num">↓</span> Export</div>
+        <p style="font-size:13px;color:var(--md-on-surface-variant);margin-bottom:12px">Download all data as JSON file (best format for backup/sharing).</p>
+        <div class="btn-group" style="margin-top:0">
+          <button class="btn btn-primary btn-sm" id="exportAllBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+            Export All Data
+          </button>
+          <button class="btn btn-tonal btn-sm" id="exportCustomOnlyBtn" type="button">Custom Formulas Only</button>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-title"><span class="num">↑</span> Import</div>
+        <p style="font-size:13px;color:var(--md-on-surface-variant);margin-bottom:12px">Load formulas from a trusted JSON file. Existing custom formulas with the same ID are updated.</p>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+        <button class="btn btn-warning btn-sm" id="importFileBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+          Choose File to Import
+        </button>
+        <div class="form-hint" style="margin-top:12px">
+          <strong>Supported:</strong> .json files exported from this app. Only import files from sources you trust.
+        </div>
+      </div>
+      <div class="section" style="margin-top:16px">
+        <div class="section-title"><span class="num">i</span> Format Info</div>
+        <div style="font-size:12px;color:var(--md-on-surface-variant);line-height:1.7">
+          <strong>JSON Format Structure:</strong><br>
+          • <code>version</code>: App version<br>
+          • <code>customFormulas</code>: Array of custom formulas<br>
+          • <code>settings</code>: Theme and preferences<br>
+          • <code>history</code>: Recent calculations<br>
+          • <code>exportedAt</code>: ISO timestamp
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="snackbar" id="snackbar" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

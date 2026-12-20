@@ -1,0 +1,9 @@
+{
+  "appId": "com.example.pipingcalc",
+  "appName": "Piping Calc",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#f8f9ff"
+  }
+}

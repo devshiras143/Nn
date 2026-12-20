@@ -1,0 +1,25 @@
+# Node dependencies
+node_modules/
+npm-debug.log*
+
+# Android / Gradle build outputs (Cloud runner generates these)
+android/app/build/
+android/build/
+android/.gradle/
+android/captures/
+android/local.properties
+android/.idea/
+*.iml
+
+# Signing keys & secrets (DO NOT COMMIT)
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+
+# Editor / OS temp files
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
