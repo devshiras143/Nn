@@ -1,12 +1,12 @@
 /* ============================================================
-   PIPING CALCULATORS - ULTIMATE EDITION (CAPACITOR 8 READY)
-   Dynamic custom formulas + Import/Export + Textbook rendering
-   Zero external dependencies — offline-capable architecture
+   PIPING CALCULATORS - NATIVE ANDROID EDITION (CAPACITOR 8)
+   Bottom Nav + Search + Filter Chips + Favorites + Pipe Chart
+   + History + Unit Converter + Custom Formulas + JSON Backup
    ============================================================ */
 
 'use strict';
 
-const APP_VERSION = '6.0';
+const APP_VERSION = '6.1';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -36,6 +36,24 @@ const ICONS = {
   custom: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>',
   formula: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4v3h5.5v12h3V7H19V4z"/></svg>'
 };
+
+const ASME_PIPES = [
+  { nps: '1/2" (DN15)', od: 21.3, sch40: 2.77, sch80: 3.73 },
+  { nps: '3/4" (DN20)', od: 26.7, sch40: 2.87, sch80: 3.91 },
+  { nps: '1" (DN25)', od: 33.4, sch40: 3.38, sch80: 4.55 },
+  { nps: '1-1/2" (DN40)', od: 48.3, sch40: 3.68, sch80: 5.08 },
+  { nps: '2" (DN50)', od: 60.3, sch40: 3.91, sch80: 5.54 },
+  { nps: '3" (DN80)', od: 88.9, sch40: 5.49, sch80: 7.62 },
+  { nps: '4" (DN100)', od: 114.3, sch40: 6.02, sch80: 8.56 },
+  { nps: '6" (DN150)', od: 168.3, sch40: 7.11, sch80: 10.97 },
+  { nps: '8" (DN200)', od: 219.1, sch40: 8.18, sch80: 12.70 },
+  { nps: '10" (DN250)', od: 273.1, sch40: 9.27, sch80: 15.09 },
+  { nps: '12" (DN300)', od: 323.9, sch40: 10.31, sch80: 17.48 },
+  { nps: '14" (DN350)', od: 355.6, sch40: 11.13, sch80: 19.05 },
+  { nps: '16" (DN400)', od: 406.4, sch40: 12.70, sch80: 21.44 },
+  { nps: '20" (DN500)', od: 508.0, sch40: 15.09, sch80: 26.19 },
+  { nps: '24" (DN600)', od: 609.6, sch40: 17.48, sch80: 30.96 }
+];
 
 const DIAGRAMS = {
   weight: {
@@ -193,138 +211,75 @@ const DIAGRAMS = {
 const FORMULAS = {
   weight: {
     main: `<div class="formula-main">W = <span class="frac"><span class="num">π</span><span class="den">4</span></span> × (OD<sup>2</sup> − ID<sup>2</sup>) × L × ρ</div>`,
-    label: `<strong>Where:</strong><br>
-      <span class="var">W</span> = Weight (kg)<br>
-      <span class="var">OD</span> = Outside diameter (m)<br>
-      <span class="var">ID</span> = Inside diameter (m)<br>
-      <span class="var">L</span> = Length (m)<br>
-      <span class="var">ρ</span> = Density (kg/m³)`
+    label: `<strong>Where:</strong><br><span class="var">W</span> = Weight (kg), <span class="var">OD</span> = Outside diameter (m), <span class="var">ID</span> = Inside diameter (m), <span class="var">L</span> = Length (m), <span class="var">ρ</span> = Density (kg/m³)`
   },
   thickness: {
     main: `<div class="formula-main">t = <span class="frac"><span class="num">P × D</span><span class="den">2(SE + PY)</span></span> + CA</div>`,
-    label: `<strong>ASME B31.3:</strong><br>
-      <span class="var">t</span> = Wall thickness (mm)<br>
-      <span class="var">P</span> = Design pressure (MPa)<br>
-      <span class="var">D</span> = Outside diameter (mm)<br>
-      <span class="var">S</span> = Allowable stress (MPa)<br>
-      <span class="var">E</span> = Quality factor<br>
-      <span class="var">Y</span> = 0.4 (ferritic steel)<br>
-      <span class="var">CA</span> = Corrosion allowance`
+    label: `<strong>ASME B31.3:</strong><br><span class="var">t</span> = Wall thickness (mm), <span class="var">P</span> = Design pressure (MPa), <span class="var">D</span> = OD (mm), <span class="var">S</span> = Allowable stress (MPa), <span class="var">E</span> = Quality factor, <span class="var">Y</span> = 0.4, <span class="var">CA</span> = Corrosion allowance`
   },
   hydro: {
     main: `<div class="formula-main">P<sub>t</sub> = 1.5 × P × <span class="frac"><span class="num">S<sub>t</sub></span><span class="den">S<sub>d</sub></span></span></div>`,
-    label: `<strong>ASME B31.3:</strong><br>
-      <span class="var">P<sub>t</sub></span> = Hydrotest pressure<br>
-      <span class="var">P</span> = Design pressure<br>
-      <span class="var">S<sub>t</sub></span> = Stress at test temp<br>
-      <span class="var">S<sub>d</sub></span> = Stress at design temp`
+    label: `<strong>ASME B31.3:</strong><br><span class="var">P<sub>t</sub></span> = Hydrotest pressure, <span class="var">P</span> = Design pressure, <span class="var">S<sub>t</sub></span> = Stress at test temp, <span class="var">S<sub>d</sub></span> = Stress at design temp`
   },
   expansion: {
     main: `<div class="formula-main">ΔL = L × α × ΔT</div>`,
-    label: `<strong>Where:</strong><br>
-      <span class="var">ΔL</span> = Expansion (mm)<br>
-      <span class="var">L</span> = Length (m)<br>
-      <span class="var">α</span> = Thermal coeff (/°C)<br>
-      <span class="var">ΔT</span> = Temperature change (°C)`
+    label: `<strong>Where:</strong><br><span class="var">ΔL</span> = Expansion (mm), <span class="var">L</span> = Length (m), <span class="var">α</span> = Thermal coeff (/°C), <span class="var">ΔT</span> = Temperature change (°C)`
   },
   bend: {
     main: `<div class="formula-main">BA = <span class="frac"><span class="num">π</span><span class="den">180</span></span> × θ × (R + K × OD)</div>`,
-    label: `<strong>Where:</strong><br>
-      <span class="var">BA</span> = Bend allowance<br>
-      <span class="var">θ</span> = Angle (degrees)<br>
-      <span class="var">R</span> = CLR (mm)<br>
-      <span class="var">K</span> = K-factor (0.33-0.5)<br>
-      <span class="var">OD</span> = Outside diameter`
+    label: `<strong>Where:</strong><br><span class="var">BA</span> = Bend allowance, <span class="var">θ</span> = Angle (deg), <span class="var">R</span> = CLR (mm), <span class="var">K</span> = K-factor, <span class="var">OD</span> = Outside diameter`
   },
   flange: {
     main: `<div class="formula-main">T = <span class="frac"><span class="num">F × d</span><span class="den">1000</span></span> × (0.159 + 0.578μ)</div>`,
-    label: `<strong>Where:</strong><br>
-      <span class="var">T</span> = Torque (N·m)<br>
-      <span class="var">F</span> = Bolt load (N)<br>
-      <span class="var">d</span> = Bolt diameter (mm)<br>
-      <span class="var">μ</span> = Friction coeff`
+    label: `<strong>Where:</strong><br><span class="var">T</span> = Torque (N·m), <span class="var">F</span> = Bolt load (N), <span class="var">d</span> = Bolt diameter (mm), <span class="var">μ</span> = Friction coeff`
   },
   flow: {
     main: `<div class="formula-main">V = <span class="frac"><span class="num">Q</span><span class="den">A</span></span> &nbsp; ; &nbsp; Re = <span class="frac"><span class="num">V × D</span><span class="den">ν</span></span></div>`,
-    label: `<strong>Where (water ν ≈ 10⁻⁶ m²/s):</strong><br>
-      <span class="var">V</span> = Velocity (m/s)<br>
-      <span class="var">Q</span> = Flow rate (m³/s)<br>
-      <span class="var">A</span> = Area (m²)<br>
-      <span class="var">Re</span> = Reynolds number`
+    label: `<strong>Where (water ν ≈ 10⁻⁶ m²/s):</strong><br><span class="var">V</span> = Velocity (m/s), <span class="var">Q</span> = Flow rate (m³/s), <span class="var">A</span> = Area (m²), <span class="var">Re</span> = Reynolds number`
   },
   weld: {
     main: `<div class="formula-main">W = A × L × ρ × (1 + waste%)</div>`,
-    label: `<strong>Where:</strong><br>
-      <span class="var">W</span> = Weight (kg)<br>
-      <span class="var">A</span> = Cross-section area (mm²)<br>
-      <span class="var">L</span> = Length (mm)<br>
-      <span class="var">ρ</span> = Density (steel ≈ 7.85 g/cm³)`
+    label: `<strong>Where:</strong><br><span class="var">W</span> = Weight (kg), <span class="var">A</span> = Cross-section area (mm²), <span class="var">L</span> = Length (mm), <span class="var">ρ</span> = Density`
   },
   cut: {
     main: `<div class="formula-main">Cut = C−C − (n × Takeoff)</div>`,
-    label: `<strong>Where:</strong><br>
-      <span class="var">C−C</span> = Center-to-center<br>
-      <span class="var">n</span> = Number of fittings<br>
-      <span class="var">Takeoff</span> = Factor × OD`
+    label: `<strong>Where:</strong><br><span class="var">C−C</span> = Center-to-center, <span class="var">n</span> = Number of fittings, <span class="var">Takeoff</span> = Factor × OD`
   },
   branch: {
     main: `<div class="formula-main">A<sub>1</sub> = A<sub>2</sub> + A<sub>3</sub> + A<sub>4</sub></div>`,
-    label: `<strong>ASME B31.3 (simplified):</strong><br>
-      <span class="var">A<sub>1</sub></span> = Required area<br>
-      <span class="var">A<sub>2</sub></span> = Run excess<br>
-      <span class="var">A<sub>3</sub></span> = Branch excess<br>
-      <span class="var">A<sub>4</sub></span> = Pad area`
+    label: `<strong>ASME B31.3:</strong><br><span class="var">A<sub>1</sub></span> = Required area, <span class="var">A<sub>2</sub></span> = Run excess, <span class="var">A<sub>3</sub></span> = Branch excess, <span class="var">A<sub>4</sub></span> = Pad area`
   },
   support: {
     main: `<div class="formula-main">L = <span class="sqrt"><span class="frac"><span class="num">10 × σ × Z</span><span class="den">w<sub>N</sub></span></span></span></div>`,
-    label: `<strong>Where:</strong><br>
-      <span class="var">L</span> = Max span (m)<br>
-      <span class="var">σ</span> = Allowable bending stress (Pa)<br>
-      <span class="var">Z</span> = Section modulus (m³)<br>
-      <span class="var">w<sub>N</sub></span> = Weight per meter (N/m = kg/m × 9.81)`
+    label: `<strong>Where:</strong><br><span class="var">L</span> = Max span (m), <span class="var">σ</span> = Bending stress (Pa), <span class="var">Z</span> = Section modulus (m³), <span class="var">w<sub>N</sub></span> = Weight/m (N/m)`
   },
   elbow: {
     main: `<div class="formula-main">C−C = CLR × tan<span class="frac"><span class="num">θ</span><span class="den">2</span></span></div>`,
-    label: `<strong>Where:</strong><br>
-      <span class="var">C−C</span> = Center-to-center<br>
-      <span class="var">CLR</span> = Center line radius<br>
-      <span class="var">θ</span> = Angle`
+    label: `<strong>Where:</strong><br><span class="var">C−C</span> = Center-to-center, <span class="var">CLR</span> = Center line radius, <span class="var">θ</span> = Angle`
   },
   reducer: {
     main: `<div class="formula-main">L = <span class="frac"><span class="num">D<sub>1</sub> − D<sub>2</sub></span><span class="den">2 × tan(α/2)</span></span></div>`,
-    label: `<strong>Where:</strong><br>
-      <span class="var">L</span> = Length (mm)<br>
-      <span class="var">D<sub>1</sub></span> = Large end OD<br>
-      <span class="var">D<sub>2</sub></span> = Small end OD<br>
-      <span class="var">α</span> = Cone angle`
+    label: `<strong>Where:</strong><br><span class="var">L</span> = Length (mm), <span class="var">D<sub>1</sub></span> = Large end OD, <span class="var">D<sub>2</sub></span> = Small end OD, <span class="var">α</span> = Cone angle`
   },
   torque: {
     main: `<div class="formula-main">M = F × L &nbsp; ; &nbsp; σ = <span class="frac"><span class="num">M × c</span><span class="den">I</span></span></div>`,
-    label: `<strong>Where:</strong><br>
-      <span class="var">M</span> = Bending moment (N·m)<br>
-      <span class="var">F</span> = Force (N)<br>
-      <span class="var">L</span> = Lever arm (m)<br>
-      <span class="var">σ</span> = Stress (MPa)`
+    label: `<strong>Where:</strong><br><span class="var">M</span> = Bending moment (N·m), <span class="var">F</span> = Force (N), <span class="var">L</span> = Lever arm (m), <span class="var">σ</span> = Stress (MPa)`
   },
   insulation: {
     main: `<div class="formula-main">V = π × (r<sub>2</sub><sup>2</sup> − r<sub>1</sub><sup>2</sup>) × L</div>`,
-    label: `<strong>Where:</strong><br>
-      <span class="var">V</span> = Volume (m³)<br>
-      <span class="var">r<sub>1</sub></span> = Pipe radius<br>
-      <span class="var">r<sub>2</sub></span> = Insulation radius<br>
-      <span class="var">L</span> = Length (m)`
+    label: `<strong>Where:</strong><br><span class="var">V</span> = Volume (m³), <span class="var">r<sub>1</sub></span> = Pipe radius, <span class="var">r<sub>2</sub></span> = Insulation radius, <span class="var">L</span> = Length (m)`
   }
 };
 
 const CALCULATORS = [
   {
-    id: 'weight', name: 'Pipe Weight', icon: ICONS.weight, badge: 'Essential',
+    id: 'weight', name: 'Pipe Weight', category: 'fabrication', icon: ICONS.weight, badge: 'Essential',
     desc: 'Calculate weight of pipe per meter/foot',
     fields: [
       { id: 'od', label: 'Outside Diameter (OD)', unit: 'mm', type: 'number', placeholder: 'e.g. 114.3', required: true },
       { id: 'wt', label: 'Wall Thickness (WT)', unit: 'mm', type: 'number', placeholder: 'e.g. 6.02', required: true },
       { id: 'length', label: 'Length', unit: 'm', type: 'number', placeholder: 'e.g. 6', value: '6', required: true },
-      { id: 'material', label: 'Material (Requirement)', type: 'select', options: [
+      { id: 'material', label: 'Material', type: 'select', options: [
         { v: '7850', t: 'Carbon Steel (7850 kg/m³)' },
         { v: '7930', t: 'Stainless Steel 304 (7930 kg/m³)' },
         { v: '8000', t: 'Stainless Steel 316 (8000 kg/m³)' },
@@ -360,7 +315,7 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'thickness', name: 'Pipe Thickness', icon: ICONS.thickness, badge: 'ASME',
+    id: 'thickness', name: 'Pipe Thickness', category: 'asme', icon: ICONS.thickness, badge: 'ASME',
     desc: "Minimum wall thickness per Barlow's formula",
     fields: [
       { id: 'pressure', label: 'Design Pressure', unit: 'bar', type: 'number', placeholder: 'e.g. 50', required: true },
@@ -392,7 +347,7 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'hydro', name: 'Hydrotest Pressure', icon: ICONS.hydro, badge: 'B31.3',
+    id: 'hydro', name: 'Hydrotest Pressure', category: 'asme', icon: ICONS.hydro, badge: 'B31.3',
     desc: 'ASME B31.3 hydrostatic test pressure',
     fields: [
       { id: 'designP', label: 'Design Pressure', unit: 'bar', type: 'number', placeholder: 'e.g. 50', required: true },
@@ -420,13 +375,13 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'expansion', name: 'Thermal Expansion', icon: ICONS.expansion,
+    id: 'expansion', name: 'Thermal Expansion', category: 'flow', icon: ICONS.expansion,
     desc: 'Pipe expansion due to temperature change',
     fields: [
       { id: 'length', label: 'Pipe Length', unit: 'm', type: 'number', placeholder: 'e.g. 100', required: true },
       { id: 't1', label: 'Installation Temp', unit: '°C', type: 'number', placeholder: 'e.g. 25', value: '25', required: true },
       { id: 't2', label: 'Operating Temp', unit: '°C', type: 'number', placeholder: 'e.g. 200', required: true },
-      { id: 'material', label: 'Material (Requirement)', type: 'select', options: [
+      { id: 'material', label: 'Material', type: 'select', options: [
         { v: '0.000012', t: 'Carbon Steel (12×10⁻⁶ /°C)' },
         { v: '0.000016', t: 'Stainless Steel 304 (16×10⁻⁶ /°C)' },
         { v: '0.000017', t: 'Stainless Steel 316 (17×10⁻⁶ /°C)' },
@@ -455,7 +410,7 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'bend', name: 'Bend Allowance', icon: ICONS.bend, badge: 'Pro',
+    id: 'bend', name: 'Bend Allowance', category: 'fabrication', icon: ICONS.bend, badge: 'Pro',
     desc: 'Pipe bend length & setback calculation',
     fields: [
       { id: 'angle', label: 'Bend Angle', unit: '°', type: 'number', placeholder: 'e.g. 90', required: true },
@@ -483,7 +438,7 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'flange', name: 'Flange Bolt Torque', icon: ICONS.flange,
+    id: 'flange', name: 'Flange Bolt Torque', category: 'asme', icon: ICONS.flange,
     desc: 'Gasket seating & bolt torque',
     fields: [
       { id: 'gasketStress', label: 'Gasket Seating Stress', unit: 'MPa', type: 'number', placeholder: 'e.g. 60', required: true },
@@ -516,7 +471,7 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'flow', name: 'Flow Velocity', icon: ICONS.flow,
+    id: 'flow', name: 'Flow Velocity', category: 'flow', icon: ICONS.flow,
     desc: 'Fluid velocity & flow rate in pipe',
     fields: [
       { id: 'id', label: 'Inside Diameter', unit: 'mm', type: 'number', placeholder: 'e.g. 102.26', required: true },
@@ -549,10 +504,10 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'weld', name: 'Weld Volume', icon: ICONS.weld,
+    id: 'weld', name: 'Weld Volume', category: 'fabrication', icon: ICONS.weld,
     desc: 'Butt/fillet weld filler metal',
     fields: [
-      { id: 'type', label: 'Weld Type (Requirement)', type: 'select', options: [
+      { id: 'type', label: 'Weld Type', type: 'select', options: [
         { v: 'butt', t: 'Butt Weld (V-groove)' },
         { v: 'fillet', t: 'Fillet Weld' },
         { v: 'socket', t: 'Socket Weld' }
@@ -588,11 +543,11 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'cut', name: 'Pipe Cutting Length', icon: ICONS.cut, badge: 'Pro',
+    id: 'cut', name: 'Pipe Cutting Length', category: 'fabrication', icon: ICONS.cut, badge: 'Pro',
     desc: 'Fabrication takeoff with fittings',
     fields: [
       { id: 'centerToCenter', label: 'Center-to-Center', unit: 'mm', type: 'number', placeholder: 'e.g. 1000', required: true },
-      { id: 'fittingType', label: 'Fitting Type (Requirement)', type: 'select', options: [
+      { id: 'fittingType', label: 'Fitting Type', type: 'select', options: [
         { v: 'elbow90', t: '90° Elbow (LR)' },
         { v: 'elbow45', t: '45° Elbow' },
         { v: 'tee', t: 'Tee' },
@@ -626,7 +581,7 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'branch', name: 'Branch Reinforcement', icon: ICONS.branch, badge: 'ASME',
+    id: 'branch', name: 'Branch Reinforcement', category: 'asme', icon: ICONS.branch, badge: 'ASME',
     desc: 'ASME B31.3 area replacement',
     fields: [
       { id: 'runOD', label: 'Run (Header) OD', unit: 'mm', type: 'number', placeholder: 'e.g. 219.1', required: true },
@@ -667,7 +622,7 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'support', name: 'Pipe Support Span', icon: ICONS.support,
+    id: 'support', name: 'Pipe Support Span', category: 'asme', icon: ICONS.support,
     desc: 'Maximum span between supports',
     fields: [
       { id: 'od', label: 'Pipe OD', unit: 'mm', type: 'number', placeholder: 'e.g. 114.3', required: true },
@@ -704,12 +659,12 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'elbow', name: 'Elbow Center-to-Face', icon: ICONS.elbow,
+    id: 'elbow', name: 'Elbow Center-to-Face', category: 'fabrication', icon: ICONS.elbow,
     desc: 'Elbow dimensions & center distance',
     fields: [
       { id: 'od', label: 'Pipe OD', unit: 'mm', type: 'number', placeholder: 'e.g. 114.3', required: true },
       { id: 'angle', label: 'Elbow Angle', unit: '°', type: 'number', placeholder: 'e.g. 90', value: '90', required: true },
-      { id: 'type', label: 'Elbow Type (Requirement)', type: 'select', options: [
+      { id: 'type', label: 'Elbow Type', type: 'select', options: [
         { v: '1.5', t: 'Long Radius (1.5D)' },
         { v: '1.0', t: 'Short Radius (1.0D)' },
         { v: '3.0', t: '3D Bend' },
@@ -737,7 +692,7 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'reducer', name: 'Reducer Dimensions', icon: ICONS.reducer,
+    id: 'reducer', name: 'Reducer Dimensions', category: 'fabrication', icon: ICONS.reducer,
     desc: 'Concentric reducer length',
     fields: [
       { id: 'od1', label: 'Large End OD', unit: 'mm', type: 'number', placeholder: 'e.g. 219.1', required: true },
@@ -761,7 +716,7 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'torque', name: 'Bending Moment', icon: ICONS.torque,
+    id: 'torque', name: 'Bending Moment', category: 'asme', icon: ICONS.torque,
     desc: 'Bending stress in pipe',
     fields: [
       { id: 'force', label: 'Applied Force', unit: 'N', type: 'number', placeholder: 'e.g. 5000', required: true },
@@ -793,7 +748,7 @@ const CALCULATORS = [
     }
   },
   {
-    id: 'insulation', name: 'Insulation Volume', icon: ICONS.insulation,
+    id: 'insulation', name: 'Insulation Volume', category: 'flow', icon: ICONS.insulation,
     desc: 'Pipe insulation volume',
     fields: [
       { id: 'od', label: 'Pipe OD', unit: 'mm', type: 'number', placeholder: 'e.g. 114.3', required: true },
@@ -827,31 +782,51 @@ const CALCULATORS = [
 const STORAGE_KEYS = {
   customFormulas: 'pe_custom_formulas_v6',
   theme: 'pe_theme_v6',
-  history: 'pe_history_v6'
+  history: 'pe_history_v6',
+  favorites: 'pe_favorites_v6'
 };
 
-let customFormulas = [];
-try {
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.customFormulas) || '[]');
-  customFormulas = Array.isArray(saved) ? saved : [];
-} catch (e) {
-  customFormulas = [];
+function loadJson(key, fallback) {
+  try {
+    const val = JSON.parse(localStorage.getItem(key) || 'null');
+    return val !== null ? val : fallback;
+  } catch (e) {
+    return fallback;
+  }
 }
 
-let currentCalc = null;
+let customFormulas = loadJson(STORAGE_KEYS.customFormulas, []);
+if (!Array.isArray(customFormulas)) customFormulas = [];
+
+let favorites = loadJson(STORAGE_KEYS.favorites, []);
+if (!Array.isArray(favorites)) favorites = [];
+
+let calcHistory = loadJson(STORAGE_KEYS.history, []);
+if (!Array.isArray(calcHistory)) calcHistory = [];
+
 let theme = localStorage.getItem(STORAGE_KEYS.theme) || 'light';
+let currentCalc = null;
+let lastResultData = null;
+let activeTab = 'tabCalculators';
+let activeCategory = 'all';
+let searchQuery = '';
 let calcDebounce = null;
 let editingCustomId = null;
 
 function saveCustomFormulas() {
   localStorage.setItem(STORAGE_KEYS.customFormulas, JSON.stringify(customFormulas));
 }
-
+function saveFavorites() {
+  localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(favorites));
+}
+function saveHistory() {
+  localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(calcHistory.slice(0, 50)));
+}
 function generateCustomId() {
   return 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
 }
 
-/* ============ TEXTBOOK FORMULA RENDERER ============ */
+/* ============ TEXTBOOK & SAFE FORMULA ENGINE ============ */
 function renderTextbookFormula(markup) {
   if (!markup) return '<p style="color:var(--md-on-surface-variant)">No formula defined</p>';
   let html = markup
@@ -871,7 +846,6 @@ function renderTextbookFormula(markup) {
   return `<div class="formula-main">${html}</div>`;
 }
 
-/* ============ SAFE FORMULA EVALUATOR ============ */
 function evaluateFormula(expr, vars) {
   if (!expr || typeof expr !== 'string') throw new Error('Empty formula');
   const allowedFuncs = [
@@ -914,7 +888,6 @@ function evaluateFormula(expr, vars) {
   }
 }
 
-/* ============ AUTO GENERATE STEPS FOR CUSTOM ============ */
 function generateCustomSteps(calc, values, result) {
   const steps = [];
   let inputList = '';
@@ -952,14 +925,6 @@ function buildCustomCalcRunner(customCalc) {
       { label: 'Result', value: result.toFixed(4) + ' ' + (customCalc.resultUnit || '') },
       { label: 'Formula', value: customCalc.formula }
     ];
-    if (Array.isArray(customCalc.extraResults)) {
-      customCalc.extraResults.forEach(er => {
-        try {
-          const v = evaluateFormula(er.formula, { ...values, result });
-          items.push({ label: er.label, value: v.toFixed(4) + ' ' + (er.unit || '') });
-        } catch (e) {}
-      });
-    }
     return {
       main: result.toFixed(4),
       unit: customCalc.resultUnit || '',
@@ -970,385 +935,310 @@ function buildCustomCalcRunner(customCalc) {
   };
 }
 
-/* ============ EXPORT / IMPORT ============ */
-function downloadJsonFile(dataObj, filename) {
-  const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+/* ============ FAVORITES ============ */
+function isFavorite(id) {
+  return favorites.includes(id);
 }
 
-function exportData(customOnly = false) {
-  const data = {
-    version: APP_VERSION,
-    format: 'piping-calc-json',
-    exportedAt: new Date().toISOString(),
-    appName: 'Piping Engineering Calculator',
-    customFormulas,
-    settings: { theme }
-  };
-  if (!customOnly) {
-    try {
-      data.history = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || '[]');
-    } catch (e) {
-      data.history = [];
-    }
-    data.builtinCalculators = CALCULATORS.length;
+function toggleFavorite(id) {
+  if (isFavorite(id)) {
+    favorites = favorites.filter(f => f !== id);
+    showSnackbar('Removed from Favorites');
+  } else {
+    favorites.push(id);
+    showSnackbar('Pinned to Favorites ★');
   }
-  const date = new Date().toISOString().split('T')[0];
-  downloadJsonFile(data, `piping-calc-${customOnly ? 'custom' : 'full'}-${date}.json`);
-  showSnackbar(`Exported ${customOnly ? 'custom formulas' : 'all data'}`);
-}
-
-function importData(file) {
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    try {
-      const data = JSON.parse(e.target.result);
-      if (!data || typeof data !== 'object') throw new Error('Invalid file format');
-
-      let importedCount = 0;
-      if (Array.isArray(data.customFormulas)) {
-        data.customFormulas.forEach(cf => {
-          if (!cf || !cf.id || !cf.name || !cf.formula || !Array.isArray(cf.fields)) return;
-          const idx = customFormulas.findIndex(f => f.id === cf.id);
-          if (idx >= 0) {
-            customFormulas[idx] = { ...customFormulas[idx], ...cf };
-          } else {
-            customFormulas.push(cf);
-          }
-          importedCount++;
-        });
-        saveCustomFormulas();
-      }
-
-      if (data.settings && (data.settings.theme === 'light' || data.settings.theme === 'dark')) {
-        theme = data.settings.theme;
-        applyTheme();
-      }
-
-      if (Array.isArray(data.history)) {
-        let existing = [];
-        try {
-          existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || '[]');
-        } catch (err) { existing = []; }
-        const merged = [...data.history, ...existing].slice(0, 100);
-        localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(merged));
-      }
-
-      renderHome();
-      showSnackbar(`Imported ${importedCount} custom formula(s)`);
-    } catch (err) {
-      showSnackbar('Import failed: ' + err.message);
-    }
-  };
-  reader.onerror = () => showSnackbar('Could not read file');
-  reader.readAsText(file);
-}
-
-function deleteCustomFormula(id) {
-  if (!confirm('Delete this custom formula? This cannot be undone.')) return;
-  customFormulas = customFormulas.filter(f => f.id !== id);
-  saveCustomFormulas();
+  saveFavorites();
+  updateFavHeaderIcon();
   renderHome();
-  showSnackbar('Custom formula deleted');
 }
 
-function exportSingleFormula(id) {
-  const cf = customFormulas.find(f => f.id === id);
-  if (!cf) return;
-  const data = {
-    version: APP_VERSION,
-    format: 'piping-calc-json',
-    exportedAt: new Date().toISOString(),
-    customFormulas: [cf]
-  };
-  const safeName = cf.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
-  downloadJsonFile(data, `formula-${safeName || 'custom'}.json`);
-  showSnackbar('Formula exported');
+function updateFavHeaderIcon() {
+  if (!currentCalc) return;
+  const icon = document.getElementById('favHeaderIcon');
+  const pinned = isFavorite(currentCalc.id);
+  icon.innerHTML = pinned
+    ? '<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>'
+    : '<path d="M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z"/>';
+  icon.style.color = pinned ? 'var(--md-warning)' : 'currentColor';
 }
 
-/* ============ CUSTOM FORMULA MODAL ============ */
-function openCustomModal(editId = null) {
-  editingCustomId = editId;
-  const existing = editId ? customFormulas.find(f => f.id === editId) : null;
+/* ============ TAB SWITCHING (ANDROID BOTTOM NAV) ============ */
+function switchTab(tabId) {
+  activeTab = tabId;
+  document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
 
-  document.getElementById('customModalTitle').innerHTML = existing
-    ? 'Edit Custom Formula <small>Modify your calculator</small>'
-    : 'Create Custom Formula <small>Build your own calculator</small>';
-
-  const body = document.getElementById('customModalBody');
-  body.innerHTML = `
-    <div class="info-box">
-      <strong>Tips:</strong><br>
-      • Use field IDs as variables in formula (e.g., <code>od</code>, <code>wt</code>)<br>
-      • Supported: <code>+ - * / ^ ( )</code>, functions: <code>sin cos tan sqrt pow abs log</code><br>
-      • Constants: <code>PI</code>, <code>E</code><br>
-      • Textbook tags: <code>&lt;frac&gt;&lt;num&gt;a&lt;/num&gt;&lt;den&gt;b&lt;/den&gt;&lt;/frac&gt;</code>, <code>&lt;sqrt&gt;x&lt;/sqrt&gt;</code>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Formula Name <span class="req">*</span></label>
-      <input type="text" class="form-input" id="cf_name" placeholder="e.g., Circle Area" value="${escapeHtml(existing?.name || '')}" required>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Description</label>
-      <input type="text" class="form-input" id="cf_desc" placeholder="Short description" value="${escapeHtml(existing?.desc || '')}">
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Icon</label>
-      <select class="form-select" id="cf_icon">
-        ${Object.keys(ICONS).map(k => `<option value="${k}" ${existing?.icon === ICONS[k] ? 'selected' : ''}>${k}</option>`).join('')}
-      </select>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Mathematical Formula <span class="req">*</span></label>
-      <textarea class="form-textarea" id="cf_formula" placeholder="e.g., PI * r^2" required>${escapeHtml(existing?.formula || '')}</textarea>
-      <div class="form-hint">Use field IDs as variables. Example: <code>PI * r^2</code>, <code>(a+b)/c</code></div>
-    </div>
-
-    <div class="cf-row-2">
-      <div class="form-group">
-        <label class="form-label">Result Label</label>
-        <input type="text" class="form-input" id="cf_resultLabel" placeholder="e.g., Area" value="${escapeHtml(existing?.resultLabel || '')}">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Result Unit</label>
-        <input type="text" class="form-input" id="cf_resultUnit" placeholder="e.g., mm², kg" value="${escapeHtml(existing?.resultUnit || '')}">
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Textbook Formula (optional)</label>
-      <textarea class="form-textarea" id="cf_textbook" placeholder="A = <frac><num>π × r<sup>2</sup></num><den>1</den></frac>">${escapeHtml(existing?.textbookFormula || '')}</textarea>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Diagram SVG (optional)</label>
-      <textarea class="form-textarea" id="cf_diagram" placeholder="<svg viewBox='0 0 400 240'>...</svg>">${escapeHtml(existing?.diagramSvg || '')}</textarea>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Diagram Caption</label>
-      <input type="text" class="form-input" id="cf_diagramCaption" placeholder="Fig 1.1 — Description" value="${escapeHtml(existing?.diagramCaption || '')}">
-    </div>
-
-    <div class="section" style="margin-top:20px">
-      <div class="section-title"><span class="num">+</span> Input Fields</div>
-      <div id="cf_fieldsList"></div>
-      <button type="button" class="btn btn-tonal btn-sm" id="cf_addField" style="margin-top:12px">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-        Add Field
-      </button>
-    </div>
-  `;
-
-  const fields = existing?.fields || [];
-  fields.forEach(f => addFieldRow(f));
-  if (fields.length === 0) addFieldRow();
-
-  document.getElementById('cf_addField').addEventListener('click', () => addFieldRow());
-  document.getElementById('customModal').classList.add('active');
-}
-
-function addFieldRow(field = null) {
-  const list = document.getElementById('cf_fieldsList');
-  const idx = list.children.length;
-  const row = document.createElement('div');
-  row.className = 'section';
-  row.style.marginBottom = '12px';
-  row.style.padding = '12px';
-  row.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <strong style="font-size:13px">Field ${idx + 1}</strong>
-      <button type="button" class="btn btn-text btn-sm cf_removeField" style="color:var(--md-error);padding:4px 8px">Remove</button>
-    </div>
-    <div class="cf-row-2">
-      <div class="form-group">
-        <label class="form-label">ID (variable) <span class="req">*</span></label>
-        <input type="text" class="form-input cf_field_id" placeholder="e.g., radius" value="${escapeHtml(field?.id || '')}">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Label <span class="req">*</span></label>
-        <input type="text" class="form-input cf_field_label" placeholder="e.g., Radius" value="${escapeHtml(field?.label || '')}">
-      </div>
-    </div>
-    <div class="cf-row-3">
-      <div class="form-group">
-        <label class="form-label">Unit</label>
-        <input type="text" class="form-input cf_field_unit" placeholder="mm" value="${escapeHtml(field?.unit || '')}">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Type</label>
-        <select class="form-select cf_field_type">
-          <option value="number" ${field?.type !== 'select' ? 'selected' : ''}>Number</option>
-          <option value="select" ${field?.type === 'select' ? 'selected' : ''}>Dropdown</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Default</label>
-        <input type="text" class="form-input cf_field_value" placeholder="0" value="${escapeHtml(field?.value || '')}">
-      </div>
-    </div>
-    <div class="form-group cf_options_wrap" style="display:${field?.type === 'select' ? 'block' : 'none'}">
-      <label class="form-label">Options (one per line: value|label)</label>
-      <textarea class="form-textarea cf_field_options" placeholder="10|Small&#10;20|Medium">${escapeHtml(field?.options?.map(o => o.v + '|' + o.t).join('\n') || '')}</textarea>
-    </div>
-    <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-top:6px">
-      <input type="checkbox" class="cf_field_required" ${field?.required !== false ? 'checked' : ''}>
-      Required field
-    </label>
-  `;
-  list.appendChild(row);
-
-  row.querySelector('.cf_removeField').addEventListener('click', () => row.remove());
-  row.querySelector('.cf_field_type').addEventListener('change', (e) => {
-    row.querySelector('.cf_options_wrap').style.display = e.target.value === 'select' ? 'block' : 'none';
-  });
-}
-
-function collectCustomFormData() {
-  const name = document.getElementById('cf_name').value.trim();
-  const formula = document.getElementById('cf_formula').value.trim();
-  if (!name) throw new Error('Name is required');
-  if (!formula) throw new Error('Formula is required');
-
-  const fields = [];
-  document.querySelectorAll('#cf_fieldsList > .section').forEach((row, idx) => {
-    const id = row.querySelector('.cf_field_id').value.trim();
-    const label = row.querySelector('.cf_field_label').value.trim();
-    if (!id || !label) return;
-    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(id)) {
-      throw new Error(`Field ${idx + 1}: ID must start with a letter`);
-    }
-    const type = row.querySelector('.cf_field_type').value;
-    const field = {
-      id,
-      label,
-      unit: row.querySelector('.cf_field_unit').value.trim(),
-      type,
-      value: row.querySelector('.cf_field_value').value.trim(),
-      required: row.querySelector('.cf_field_required').checked
-    };
-    if (type === 'select') {
-      const optsText = row.querySelector('.cf_field_options').value.trim();
-      field.options = optsText.split('\n').filter(l => l.trim()).map(line => {
-        const parts = line.split('|').map(s => s.trim());
-        const v = parts[0];
-        const t = parts[1];
-        return { v: v || t, t: t || v };
-      });
-      if (field.options.length === 0) throw new Error(`Field ${idx + 1}: Add at least one option`);
-    }
-    fields.push(field);
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tabId);
   });
 
-  if (fields.length === 0) throw new Error('Add at least one input field');
+  const fab = document.getElementById('fabNewFormula');
+  fab.classList.toggle('hidden', tabId !== 'tabCalculators' || currentCalc !== null);
 
-  const testVars = {};
-  fields.forEach(f => {
-    if (f.type === 'number') {
-      testVars[f.id] = parseFloat(f.value) || 1;
-    } else {
-      const n = parseFloat(f.options[0].v);
-      testVars[f.id] = isNaN(n) ? f.options[0].v : n;
-    }
-  });
-  evaluateFormula(formula, testVars);
-
-  return {
-    id: editingCustomId || generateCustomId(),
-    name,
-    desc: document.getElementById('cf_desc').value.trim(),
-    icon: ICONS[document.getElementById('cf_icon').value] || ICONS.custom,
-    formula,
-    resultLabel: document.getElementById('cf_resultLabel').value.trim(),
-    resultUnit: document.getElementById('cf_resultUnit').value.trim(),
-    textbookFormula: document.getElementById('cf_textbook').value.trim(),
-    diagramSvg: document.getElementById('cf_diagram').value.trim(),
-    diagramCaption: document.getElementById('cf_diagramCaption').value.trim(),
-    fields,
-    isCustom: true,
-    createdAt: editingCustomId
-      ? (customFormulas.find(f => f.id === editingCustomId)?.createdAt || Date.now())
-      : Date.now()
-  };
+  if (tabId === 'tabHistory') renderHistory();
+  if (tabId === 'tabPipeChart') renderPipeChart(document.getElementById('pipeSearchInput').value);
+  window.scrollTo(0, 0);
 }
 
-function saveCustomFormula() {
-  try {
-    const data = collectCustomFormData();
-    const idx = customFormulas.findIndex(f => f.id === data.id);
-    if (idx >= 0) {
-      customFormulas[idx] = data;
-    } else {
-      customFormulas.push(data);
-    }
-    saveCustomFormulas();
-    renderHome();
-    closeCustomModal();
-    if (currentCalc && currentCalc.id === data.id) {
-      openCalculator(data.id, 'custom', true);
-    }
-    showSnackbar('Custom formula saved');
-  } catch (e) {
-    showSnackbar(e.message);
-  }
-}
+document.querySelectorAll('.nav-item').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
 
-function closeCustomModal() {
-  document.getElementById('customModal').classList.remove('active');
-  editingCustomId = null;
-}
-
-/* ============ RENDER HOME ============ */
-function renderHome() {
-  const builtinGrid = document.getElementById('builtinGrid');
-  builtinGrid.innerHTML = CALCULATORS.map(c => `
-    <div class="calc-card" data-id="${escapeHtml(c.id)}" data-type="builtin" role="button" tabindex="0">
-      ${c.badge ? `<span class="badge">${escapeHtml(c.badge)}</span>` : ''}
-      <div class="card-icon">${c.icon}</div>
+/* ============ RENDER HOME (SEARCH + CHIPS + FAVORITES) ============ */
+function cardHtml(c, type) {
+  return `
+    <div class="calc-card ${type === 'custom' ? 'custom' : ''}" data-id="${escapeHtml(c.id)}" data-type="${type}" role="button" tabindex="0">
+      <div class="card-top">
+        <div class="card-icon">${c.icon || ICONS.custom}</div>
+        ${type === 'custom' ? '<span class="badge">Custom</span>' : (c.badge ? `<span class="badge">${escapeHtml(c.badge)}</span>` : '')}
+      </div>
       <h3>${escapeHtml(c.name)}</h3>
-      <p>${escapeHtml(c.desc)}</p>
+      <p>${escapeHtml(c.desc || 'Engineering calculator')}</p>
+    </div>
+  `;
+}
+
+function bindCardClicks(container) {
+  container.querySelectorAll('.calc-card').forEach(card => {
+    card.addEventListener('click', () => openCalculator(card.dataset.id, card.dataset.type));
+  });
+}
+
+function renderHome() {
+  const q = searchQuery.trim().toLowerCase();
+  const matchesQuery = (c) =>
+    !q ||
+    c.name.toLowerCase().includes(q) ||
+    (c.desc && c.desc.toLowerCase().includes(q)) ||
+    (c.badge && c.badge.toLowerCase().includes(q));
+
+  // Favorites strip (only on 'all' without active search)
+  const favSec = document.getElementById('favoritesSection');
+  const favGrid = document.getElementById('favGrid');
+  if (activeCategory === 'all' && !q && favorites.length > 0) {
+    const favItems = [
+      ...CALCULATORS.filter(c => isFavorite(c.id)).map(c => ({ c, t: 'builtin' })),
+      ...customFormulas.filter(c => isFavorite(c.id)).map(c => ({ c, t: 'custom' }))
+    ];
+    if (favItems.length > 0) {
+      favSec.style.display = 'block';
+      document.getElementById('favCount').textContent = favItems.length;
+      favGrid.innerHTML = favItems.map(x => cardHtml(x.c, x.t)).join('');
+      bindCardClicks(favGrid);
+    } else {
+      favSec.style.display = 'none';
+    }
+  } else {
+    favSec.style.display = 'none';
+  }
+
+  // Built-in list
+  const builtinSec = document.getElementById('builtinSection');
+  const builtinGrid = document.getElementById('builtinGrid');
+  let filteredBuiltin = CALCULATORS.filter(matchesQuery);
+  if (activeCategory === 'favorites') {
+    filteredBuiltin = filteredBuiltin.filter(c => isFavorite(c.id));
+  } else if (activeCategory === 'custom') {
+    filteredBuiltin = [];
+  } else if (activeCategory !== 'all') {
+    filteredBuiltin = filteredBuiltin.filter(c => c.category === activeCategory);
+  }
+
+  if (activeCategory === 'custom' || (q && filteredBuiltin.length === 0)) {
+    builtinSec.style.display = 'none';
+  } else {
+    builtinSec.style.display = 'block';
+    document.getElementById('builtinCount').textContent = filteredBuiltin.length;
+    builtinGrid.innerHTML = filteredBuiltin.map(c => cardHtml(c, 'builtin')).join('');
+    bindCardClicks(builtinGrid);
+  }
+
+  // Custom list
+  const customSec = document.getElementById('customSection');
+  const customGrid = document.getElementById('customGrid');
+  const customEmpty = document.getElementById('customEmpty');
+  let filteredCustom = customFormulas.filter(matchesQuery);
+  if (activeCategory === 'favorites') {
+    filteredCustom = filteredCustom.filter(c => isFavorite(c.id));
+  } else if (activeCategory !== 'all' && activeCategory !== 'custom') {
+    filteredCustom = [];
+  }
+
+  const showCustomSection = activeCategory === 'all' || activeCategory === 'custom' || filteredCustom.length > 0;
+  if (!showCustomSection || (q && filteredCustom.length === 0)) {
+    customSec.style.display = 'none';
+  } else {
+    customSec.style.display = 'block';
+    document.getElementById('customCount').textContent = filteredCustom.length;
+    if (filteredCustom.length === 0) {
+      customGrid.innerHTML = '';
+      customEmpty.style.display = 'block';
+    } else {
+      customEmpty.style.display = 'none';
+      customGrid.innerHTML = filteredCustom.map(c => cardHtml(c, 'custom')).join('');
+      bindCardClicks(customGrid);
+    }
+  }
+
+  const nothingShown = filteredBuiltin.length === 0 && filteredCustom.length === 0 && (q || activeCategory === 'favorites');
+  document.getElementById('searchEmpty').style.display = nothingShown ? 'block' : 'none';
+}
+
+/* ============ SEARCH & FILTER LISTENERS ============ */
+const searchInput = document.getElementById('searchInput');
+const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+searchInput.addEventListener('input', (e) => {
+  searchQuery = e.target.value;
+  clearSearchBtn.style.display = searchQuery ? 'flex' : 'none';
+  renderHome();
+});
+
+clearSearchBtn.addEventListener('click', () => {
+  searchInput.value = '';
+  searchQuery = '';
+  clearSearchBtn.style.display = 'none';
+  renderHome();
+});
+
+document.querySelectorAll('#categoryChips .chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('#categoryChips .chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    activeCategory = chip.dataset.cat;
+    renderHome();
+  });
+});
+
+/* ============ PIPE SCHEDULE CHART (TAB 2) ============ */
+function renderPipeChart(filter = '') {
+  const q = filter.trim().toLowerCase();
+  const list = document.getElementById('pipeScheduleList');
+  const filtered = ASME_PIPES.filter(p =>
+    !q || p.nps.toLowerCase().includes(q) || String(p.od).includes(q)
+  );
+  list.innerHTML = filtered.map(p => `
+    <div class="pipe-row">
+      <div class="pipe-row-top">
+        <span class="pipe-nps">NPS ${escapeHtml(p.nps)}</span>
+        <span class="pipe-od">OD: ${p.od} mm</span>
+      </div>
+      <div class="pipe-row-actions">
+        <button type="button" class="pipe-use-btn" data-od="${p.od}" data-wt="${p.sch40}">
+          Sch 40: <strong>${p.sch40} mm</strong> → Use
+        </button>
+        <button type="button" class="pipe-use-btn" data-od="${p.od}" data-wt="${p.sch80}">
+          Sch 80: <strong>${p.sch80} mm</strong> → Use
+        </button>
+      </div>
     </div>
   `).join('');
-  builtinGrid.querySelectorAll('.calc-card').forEach(card => {
-    card.addEventListener('click', () => openCalculator(card.dataset.id, 'builtin'));
-  });
-  document.getElementById('builtinCount').textContent = CALCULATORS.length;
 
-  const customGrid = document.getElementById('customGrid');
-  const emptyState = document.getElementById('customEmpty');
-  if (customFormulas.length === 0) {
-    customGrid.innerHTML = '';
-    emptyState.style.display = 'block';
-  } else {
-    emptyState.style.display = 'none';
-    customGrid.innerHTML = customFormulas.map(c => `
-      <div class="calc-card custom" data-id="${escapeHtml(c.id)}" data-type="custom" role="button" tabindex="0">
-        <span class="badge">Custom</span>
-        <div class="card-icon">${c.icon || ICONS.custom}</div>
-        <h3>${escapeHtml(c.name)}</h3>
-        <p>${escapeHtml(c.desc || 'Custom formula')}</p>
-      </div>
-    `).join('');
-    customGrid.querySelectorAll('.calc-card').forEach(card => {
-      card.addEventListener('click', () => openCalculator(card.dataset.id, 'custom'));
+  list.querySelectorAll('.pipe-use-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      openCalculator('weight', 'builtin', false, {
+        od: btn.dataset.od,
+        wt: btn.dataset.wt
+      });
+      showSnackbar(`Loaded OD ${btn.dataset.od} mm, WT ${btn.dataset.wt} mm`);
     });
-  }
-  document.getElementById('customCount').textContent = customFormulas.length;
+  });
 }
 
+document.getElementById('pipeSearchInput').addEventListener('input', (e) => {
+  renderPipeChart(e.target.value);
+});
+
+/* ============ UNIT CONVERTER (TAB 4) ============ */
+function updateUnitConverter() {
+  const cat = document.getElementById('unitCategory').value;
+  const raw = document.getElementById('unitInputVal').value.trim();
+  const num = parseFloat(raw);
+  const inputLabel = document.getElementById('unitInputLabel');
+  const fwdLabel = document.getElementById('unitForwardLabel');
+  const revLabel = document.getElementById('unitReverseLabel');
+  const fwdVal = document.getElementById('unitForwardVal');
+  const revVal = document.getElementById('unitReverseVal');
+
+  const configs = {
+    length: { in: 'Enter Value (mm or inch)', f: 'mm → inch', r: 'inch → mm', fn: v => `${(v / 25.4).toFixed(4)} in`, rn: v => `${(v * 25.4).toFixed(3)} mm` },
+    pressure: { in: 'Enter Value (bar or psi)', f: 'bar → psi', r: 'psi → bar', fn: v => `${(v * 14.5038).toFixed(2)} psi`, rn: v => `${(v / 14.5038).toFixed(3)} bar` },
+    stress: { in: 'Enter Value (MPa or bar)', f: 'MPa → bar', r: 'bar → MPa', fn: v => `${(v * 10).toFixed(2)} bar`, rn: v => `${(v * 0.1).toFixed(3)} MPa` },
+    flow: { in: 'Enter Value (m³/h or GPM)', f: 'm³/h → US GPM', r: 'US GPM → m³/h', fn: v => `${(v * 4.40287).toFixed(2)} GPM`, rn: v => `${(v / 4.40287).toFixed(3)} m³/h` },
+    temp: { in: 'Enter Value (°C or °F)', f: '°C → °F', r: '°F → °C', fn: v => `${((v * 9 / 5) + 32).toFixed(2)} °F`, rn: v => `${((v - 32) * 5 / 9).toFixed(2)} °C` }
+  };
+
+  const cfg = configs[cat];
+  inputLabel.textContent = cfg.in;
+  fwdLabel.textContent = cfg.f;
+  revLabel.textContent = cfg.r;
+
+  if (raw === '' || isNaN(num)) {
+    fwdVal.textContent = '—';
+    revVal.textContent = '—';
+    return;
+  }
+  fwdVal.textContent = cfg.fn(num);
+  revVal.textContent = cfg.rn(num);
+}
+
+document.getElementById('unitCategory').addEventListener('change', updateUnitConverter);
+document.getElementById('unitInputVal').addEventListener('input', updateUnitConverter);
+
+/* ============ HISTORY (TAB 3) ============ */
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const empty = document.getElementById('historyEmpty');
+  document.getElementById('historyCount').textContent = calcHistory.length;
+
+  if (calcHistory.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = calcHistory.map((item, idx) => `
+    <div class="history-card">
+      <div class="history-top">
+        <span class="history-title">${escapeHtml(item.name)}</span>
+        <span class="history-time">${escapeHtml(item.time)}</span>
+      </div>
+      <div class="history-ans">${escapeHtml(item.main)} <small style="font-size:14px">${escapeHtml(item.unit)}</small></div>
+      <div class="history-sub">${escapeHtml(item.sub)}</div>
+      <div class="btn-group" style="margin-top:0">
+        <button type="button" class="btn btn-tonal btn-sm hist-open" data-idx="${idx}">Open</button>
+        <button type="button" class="btn btn-outline btn-sm hist-copy" data-idx="${idx}">Copy</button>
+      </div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.hist-open').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = calcHistory[Number(btn.dataset.idx)];
+      if (item) openCalculator(item.calcId, item.calcType, false, item.values);
+    });
+  });
+
+  list.querySelectorAll('.hist-copy').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = calcHistory[Number(btn.dataset.idx)];
+      if (item) copyTextWithFallback(`${item.name}: ${item.main} ${item.unit} (${item.sub})`);
+    });
+  });
+}
+
+document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+  if (calcHistory.length === 0) return;
+  if (!confirm('Clear all saved calculation history?')) return;
+  calcHistory = [];
+  saveHistory();
+  renderHistory();
+  showSnackbar('History cleared');
+});
+
 /* ============ OPEN CALCULATOR ============ */
-function openCalculator(id, type, skipPushState = false) {
+function openCalculator(id, type, skipPushState = false, prefillValues = null) {
   let calc;
   if (type === 'builtin') {
     calc = CALCULATORS.find(c => c.id === id);
@@ -1359,21 +1249,13 @@ function openCalculator(id, type, skipPushState = false) {
   }
   if (!calc) return;
   currentCalc = { ...calc, _type: type };
+  lastResultData = null;
 
   const headerActions = type === 'custom' ? `
     <div class="header-actions">
-      <button id="editCustomBtn" type="button" title="Edit">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
-        Edit
-      </button>
-      <button id="exportSingleBtn" type="button" title="Export">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-        Export
-      </button>
-      <button id="deleteCustomBtn" type="button" class="danger" title="Delete">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-        Delete
-      </button>
+      <button id="editCustomBtn" type="button">Edit</button>
+      <button id="exportSingleBtn" type="button">Export</button>
+      <button id="deleteCustomBtn" type="button" class="danger">Delete</button>
     </div>
   ` : '';
 
@@ -1417,14 +1299,21 @@ function openCalculator(id, type, skipPushState = false) {
     formulaBox.innerHTML = `<div class="formula-main" style="font-family:var(--md-mono);font-size:16px">${escapeHtml(calc.formula || 'No formula defined')}</div>`;
   }
 
+  // Show quick NPS preset bar if calculator has an 'od' field
+  const hasOdField = calc.fields.some(f => f.id === 'od');
+  document.getElementById('presetBar').style.display = hasOdField ? 'flex' : 'none';
+
   const formGrid = document.getElementById('formGrid');
   formGrid.innerHTML = calc.fields.map(f => {
+    const initialVal = prefillValues && prefillValues[f.id] !== undefined && prefillValues[f.id] !== null
+      ? prefillValues[f.id]
+      : (f.value || '');
     if (f.type === 'select') {
       return `
         <div class="form-group">
           <label class="form-label">${escapeHtml(f.label)}</label>
           <select class="form-select" name="${escapeHtml(f.id)}">
-            ${(f.options || []).map(o => `<option value="${escapeHtml(o.v)}" ${o.v == f.value ? 'selected' : ''}>${escapeHtml(o.t)}</option>`).join('')}
+            ${(f.options || []).map(o => `<option value="${escapeHtml(o.v)}" ${o.v == initialVal ? 'selected' : ''}>${escapeHtml(o.t)}</option>`).join('')}
           </select>
         </div>
       `;
@@ -1434,7 +1323,7 @@ function openCalculator(id, type, skipPushState = false) {
         <label class="form-label">${escapeHtml(f.label)} ${f.unit ? `<span class="unit">[${escapeHtml(f.unit)}]</span>` : ''} ${f.required ? '<span class="req">*</span>' : ''}</label>
         <div class="form-input-wrap">
           <input type="number" step="any" class="form-input" name="${escapeHtml(f.id)}"
-            placeholder="${escapeHtml(f.placeholder || '')}" value="${escapeHtml(f.value || '')}"
+            placeholder="${escapeHtml(f.placeholder || '')}" value="${escapeHtml(initialVal)}"
             autocomplete="off" inputmode="decimal">
           ${f.unit ? `<span class="input-suffix">${escapeHtml(f.unit)}</span>` : ''}
         </div>
@@ -1442,41 +1331,54 @@ function openCalculator(id, type, skipPushState = false) {
     `;
   }).join('');
 
-  const box = document.getElementById('resultBox');
-  box.className = 'result-box waiting active';
-  box.innerHTML = `
-    <div class="result-title">Waiting for Input</div>
-    <div class="result-main" style="font-size:20px;">—</div>
-    <div class="result-sub">Start typing values above — results update in real-time</div>
-  `;
-  document.getElementById('copyBtn').style.display = 'none';
-
   formGrid.querySelectorAll('input, select').forEach(el => {
     el.addEventListener('input', scheduleCalc);
     el.addEventListener('change', scheduleCalc);
   });
 
-  document.getElementById('homeView').style.display = 'none';
+  document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
   document.getElementById('detailView').classList.add('active');
   document.getElementById('backBtn').style.display = 'flex';
-  document.getElementById('appTitle').innerHTML = `${escapeHtml(calc.name)}<small>${type === 'custom' ? 'Custom • LIVE' : 'Real-time • LIVE'}</small>`;
+  document.getElementById('appLogo').style.display = 'none';
+  document.getElementById('favHeaderBtn').style.display = 'flex';
+  document.getElementById('bottomNav').classList.add('hidden');
+  document.getElementById('fabNewFormula').classList.add('hidden');
+  document.getElementById('appTitle').textContent = calc.name;
+  document.getElementById('appSubtitle').textContent = type === 'custom' ? 'Custom Formula • Live' : 'Real-Time Engineering Calculation';
+  updateFavHeaderIcon();
 
   if (!skipPushState && window.history && window.history.pushState) {
     window.history.pushState({ view: 'detail', id, type }, '', '#calc');
   }
 
   window.scrollTo(0, 0);
-  setTimeout(runRealtimeCalc, 100);
+  setTimeout(runRealtimeCalc, 60);
 }
 
-/* ============ COLLECT & CALCULATE ============ */
+// Preset chip auto-fill
+document.querySelectorAll('#presetBar .preset-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const odInput = document.querySelector('#formGrid [name="od"]');
+    const wtInput = document.querySelector('#formGrid [name="wt"]');
+    if (odInput) odInput.value = chip.dataset.od;
+    if (wtInput) wtInput.value = chip.dataset.wt;
+    runRealtimeCalc();
+    showSnackbar(`Applied ${chip.textContent} (OD ${chip.dataset.od} mm)`);
+  });
+});
+
+document.getElementById('favHeaderBtn').addEventListener('click', () => {
+  if (currentCalc) toggleFavorite(currentCalc.id);
+});
+
+/* ============ REAL-TIME CALCULATION ============ */
 function collectValues() {
   if (!currentCalc) return null;
   const values = {};
   const missingRequired = [];
 
   currentCalc.fields.forEach(f => {
-    const el = document.querySelector(`[name="${f.id}"]`);
+    const el = document.querySelector(`#formGrid [name="${f.id}"]`);
     if (!el) return;
     if (f.type === 'select') {
       const v = el.value;
@@ -1500,11 +1402,14 @@ function runRealtimeCalc() {
   if (!currentCalc) return;
   const { values, missingRequired } = collectValues();
   const box = document.getElementById('resultBox');
+  const copyBtn = document.getElementById('copyBtn');
+  const saveBtn = document.getElementById('saveHistoryBtn');
 
   const requiredNumFields = currentCalc.fields.filter(f => f.required && f.type === 'number');
   const allFilled = requiredNumFields.every(f => values[f.id] !== null && values[f.id] !== undefined);
 
   if (!allFilled) {
+    lastResultData = null;
     box.className = 'result-box waiting active';
     const missing = missingRequired.length > 0 ? missingRequired.slice(0, 2).join(', ') : 'required fields';
     box.innerHTML = `
@@ -1512,12 +1417,22 @@ function runRealtimeCalc() {
       <div class="result-main" style="font-size:20px;">—</div>
       <div class="result-sub">Please fill: <strong>${escapeHtml(missing)}</strong>${missingRequired.length > 2 ? ` + ${missingRequired.length - 2} more` : ''}</div>
     `;
-    document.getElementById('copyBtn').style.display = 'none';
+    copyBtn.style.display = 'none';
+    saveBtn.style.display = 'none';
     return;
   }
 
   try {
     const result = currentCalc.calc(values);
+    lastResultData = {
+      calcId: currentCalc.id,
+      calcType: currentCalc._type,
+      name: currentCalc.name,
+      main: result.main,
+      unit: result.unit,
+      sub: result.sub,
+      values
+    };
     box.className = 'result-box active';
     box.innerHTML = `
       <div class="result-title">Final Answer (Live)</div>
@@ -1548,31 +1463,47 @@ function runRealtimeCalc() {
         </div>
       ` : ''}
     `;
-    document.getElementById('copyBtn').style.display = 'inline-flex';
+    copyBtn.style.display = 'inline-flex';
+    saveBtn.style.display = 'inline-flex';
   } catch (err) {
+    lastResultData = null;
     box.className = 'result-box active error';
     box.innerHTML = `
       <div class="result-title">Error</div>
       <div class="result-main" style="font-size:18px;">${escapeHtml(err.message)}</div>
       <div class="result-sub">Check your input values or formula</div>
     `;
-    document.getElementById('copyBtn').style.display = 'none';
+    copyBtn.style.display = 'none';
+    saveBtn.style.display = 'none';
   }
 }
 
 function scheduleCalc() {
   clearTimeout(calcDebounce);
-  calcDebounce = setTimeout(runRealtimeCalc, 150);
+  calcDebounce = setTimeout(runRealtimeCalc, 120);
 }
 
-/* ============ NAVIGATION & ANDROID BACK BUTTON HOOK ============ */
+document.getElementById('saveHistoryBtn').addEventListener('click', () => {
+  if (!lastResultData) return;
+  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  calcHistory.unshift({ ...lastResultData, time: now });
+  calcHistory = calcHistory.slice(0, 50);
+  saveHistory();
+  showSnackbar('Saved to History');
+});
+
+/* ============ NAVIGATION & HARDWARE BACK BUTTON ============ */
 function navigateHome() {
   document.getElementById('detailView').classList.remove('active');
-  document.getElementById('homeView').style.display = 'block';
   document.getElementById('backBtn').style.display = 'none';
-  document.getElementById('appTitle').innerHTML = `Piping Engineering<small>Ultimate Calculator Suite • v${APP_VERSION}</small>`;
+  document.getElementById('appLogo').style.display = 'flex';
+  document.getElementById('favHeaderBtn').style.display = 'none';
+  document.getElementById('bottomNav').classList.remove('hidden');
+  document.getElementById('appTitle').textContent = 'Piping Calc';
+  document.getElementById('appSubtitle').textContent = 'Engineering Suite • Offline Ready';
   currentCalc = null;
-  window.scrollTo(0, 0);
+  lastResultData = null;
+  switchTab(activeTab);
 }
 
 function handleAppBack() {
@@ -1580,12 +1511,12 @@ function handleAppBack() {
     closeCustomModal();
     return true;
   }
-  if (document.getElementById('ioModal').classList.contains('active')) {
-    document.getElementById('ioModal').classList.remove('active');
-    return true;
-  }
   if (currentCalc) {
     navigateHome();
+    return true;
+  }
+  if (activeTab !== 'tabCalculators') {
+    switchTab('tabCalculators');
     return true;
   }
   return false;
@@ -1595,19 +1526,12 @@ window.addEventListener('popstate', () => {
   handleAppBack();
 });
 
-// Hook ready for future @capacitor/app integration:
-// Capacitor.Plugins.App?.addListener('backButton', ({ canGoBack }) => {
-//   if (!handleAppBack() && !canGoBack) Capacitor.Plugins.App.exitApp();
-// });
-
-document.getElementById('backBtn').addEventListener('click', () => {
-  navigateHome();
-});
+document.getElementById('backBtn').addEventListener('click', navigateHome);
 
 document.getElementById('resetBtn').addEventListener('click', () => {
   if (!currentCalc) return;
   currentCalc.fields.forEach(f => {
-    const el = document.querySelector(`[name="${f.id}"]`);
+    const el = document.querySelector(`#formGrid [name="${f.id}"]`);
     if (el) el.value = f.value !== undefined ? f.value : '';
   });
   runRealtimeCalc();
@@ -1640,20 +1564,332 @@ function legacyCopy(text) {
 }
 
 document.getElementById('copyBtn').addEventListener('click', () => {
-  const box = document.getElementById('resultBox');
-  copyTextWithFallback(box.innerText);
+  copyTextWithFallback(document.getElementById('resultBox').innerText);
 });
 
-/* ============ THEME ============ */
+/* ============ CUSTOM FORMULA MODAL ============ */
+function openCustomModal(editId = null) {
+  editingCustomId = editId;
+  const existing = editId ? customFormulas.find(f => f.id === editId) : null;
+
+  document.getElementById('customModalTitle').innerHTML = existing
+    ? 'Edit Custom Formula <small>Modify your calculator</small>'
+    : 'Create Custom Formula <small>Build your own calculator</small>';
+
+  const body = document.getElementById('customModalBody');
+  body.innerHTML = `
+    <div class="info-box">
+      <strong>Tips:</strong> Use field IDs as variables (e.g. <code>od</code>, <code>wt</code>).<br>
+      Operators: <code>+ - * / ^ ( )</code> • Functions: <code>sin cos tan sqrt pow abs log</code> • Constants: <code>PI</code>, <code>E</code>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Formula Name <span class="req">*</span></label>
+      <input type="text" class="form-input" id="cf_name" placeholder="e.g., Pipe Cross Area" value="${escapeHtml(existing?.name || '')}" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <input type="text" class="form-input" id="cf_desc" placeholder="Short description" value="${escapeHtml(existing?.desc || '')}">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Icon</label>
+      <select class="form-select" id="cf_icon">
+        ${Object.keys(ICONS).map(k => `<option value="${k}" ${existing?.icon === ICONS[k] ? 'selected' : ''}>${k}</option>`).join('')}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Mathematical Formula <span class="req">*</span></label>
+      <textarea class="form-textarea" id="cf_formula" placeholder="e.g., (PI / 4) * d^2" required>${escapeHtml(existing?.formula || '')}</textarea>
+    </div>
+
+    <div class="cf-row-2">
+      <div class="form-group">
+        <label class="form-label">Result Label</label>
+        <input type="text" class="form-input" id="cf_resultLabel" placeholder="e.g., Area" value="${escapeHtml(existing?.resultLabel || '')}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Result Unit</label>
+        <input type="text" class="form-input" id="cf_resultUnit" placeholder="e.g., mm²" value="${escapeHtml(existing?.resultUnit || '')}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Textbook Formula (optional)</label>
+      <textarea class="form-textarea" id="cf_textbook" placeholder="A = <frac><num>π × d<sup>2</sup></num><den>4</den></frac>">${escapeHtml(existing?.textbookFormula || '')}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Diagram SVG (optional)</label>
+      <textarea class="form-textarea" id="cf_diagram" placeholder="<svg viewBox='0 0 400 240'>...</svg>">${escapeHtml(existing?.diagramSvg || '')}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Diagram Caption</label>
+      <input type="text" class="form-input" id="cf_diagramCaption" placeholder="Fig 1.1 — Description" value="${escapeHtml(existing?.diagramCaption || '')}">
+    </div>
+
+    <div class="section" style="margin-top:16px">
+      <div class="section-title"><span class="num">+</span> Input Fields</div>
+      <div id="cf_fieldsList"></div>
+      <button type="button" class="btn btn-tonal btn-sm" id="cf_addField" style="margin-top:10px">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        Add Field
+      </button>
+    </div>
+  `;
+
+  const fields = existing?.fields || [];
+  fields.forEach(f => addFieldRow(f));
+  if (fields.length === 0) addFieldRow();
+
+  document.getElementById('cf_addField').addEventListener('click', () => addFieldRow());
+  document.getElementById('customModal').classList.add('active');
+}
+
+function addFieldRow(field = null) {
+  const list = document.getElementById('cf_fieldsList');
+  const idx = list.children.length;
+  const row = document.createElement('div');
+  row.className = 'section';
+  row.style.marginBottom = '10px';
+  row.style.padding = '12px';
+  row.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <strong style="font-size:13px">Field ${idx + 1}</strong>
+      <button type="button" class="btn btn-text btn-sm cf_removeField" style="color:var(--md-error);padding:4px 8px">Remove</button>
+    </div>
+    <div class="cf-row-2">
+      <div class="form-group">
+        <label class="form-label">ID (variable) <span class="req">*</span></label>
+        <input type="text" class="form-input cf_field_id" placeholder="e.g., d" value="${escapeHtml(field?.id || '')}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Label <span class="req">*</span></label>
+        <input type="text" class="form-input cf_field_label" placeholder="e.g., Diameter" value="${escapeHtml(field?.label || '')}">
+      </div>
+    </div>
+    <div class="cf-row-3">
+      <div class="form-group">
+        <label class="form-label">Unit</label>
+        <input type="text" class="form-input cf_field_unit" placeholder="mm" value="${escapeHtml(field?.unit || '')}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Type</label>
+        <select class="form-select cf_field_type">
+          <option value="number" ${field?.type !== 'select' ? 'selected' : ''}>Number</option>
+          <option value="select" ${field?.type === 'select' ? 'selected' : ''}>Dropdown</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Default</label>
+        <input type="text" class="form-input cf_field_value" placeholder="0" value="${escapeHtml(field?.value || '')}">
+      </div>
+    </div>
+    <div class="form-group cf_options_wrap" style="display:${field?.type === 'select' ? 'block' : 'none'}">
+      <label class="form-label">Options (one per line: value|label)</label>
+      <textarea class="form-textarea cf_field_options" placeholder="10|Small&#10;20|Medium">${escapeHtml(field?.options?.map(o => o.v + '|' + o.t).join('\n') || '')}</textarea>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-top:6px">
+      <input type="checkbox" class="cf_field_required" ${field?.required !== false ? 'checked' : ''}>
+      Required field
+    </label>
+  `;
+  list.appendChild(row);
+  row.querySelector('.cf_removeField').addEventListener('click', () => row.remove());
+  row.querySelector('.cf_field_type').addEventListener('change', (e) => {
+    row.querySelector('.cf_options_wrap').style.display = e.target.value === 'select' ? 'block' : 'none';
+  });
+}
+
+function collectCustomFormData() {
+  const name = document.getElementById('cf_name').value.trim();
+  const formula = document.getElementById('cf_formula').value.trim();
+  if (!name) throw new Error('Name is required');
+  if (!formula) throw new Error('Formula is required');
+
+  const fields = [];
+  document.querySelectorAll('#cf_fieldsList > .section').forEach((row, idx) => {
+    const id = row.querySelector('.cf_field_id').value.trim();
+    const label = row.querySelector('.cf_field_label').value.trim();
+    if (!id || !label) return;
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(id)) {
+      throw new Error(`Field ${idx + 1}: ID must start with a letter`);
+    }
+    const type = row.querySelector('.cf_field_type').value;
+    const field = {
+      id,
+      label,
+      unit: row.querySelector('.cf_field_unit').value.trim(),
+      type,
+      value: row.querySelector('.cf_field_value').value.trim(),
+      required: row.querySelector('.cf_field_required').checked
+    };
+    if (type === 'select') {
+      const optsText = row.querySelector('.cf_field_options').value.trim();
+      field.options = optsText.split('\n').filter(l => l.trim()).map(line => {
+        const parts = line.split('|').map(s => s.trim());
+        return { v: parts[0] || parts[1], t: parts[1] || parts[0] };
+      });
+      if (field.options.length === 0) throw new Error(`Field ${idx + 1}: Add at least one option`);
+    }
+    fields.push(field);
+  });
+
+  if (fields.length === 0) throw new Error('Add at least one input field');
+
+  const testVars = {};
+  fields.forEach(f => {
+    if (f.type === 'number') {
+      testVars[f.id] = parseFloat(f.value) || 1;
+    } else {
+      const n = parseFloat(f.options[0].v);
+      testVars[f.id] = isNaN(n) ? f.options[0].v : n;
+    }
+  });
+  evaluateFormula(formula, testVars);
+
+  return {
+    id: editingCustomId || generateCustomId(),
+    name,
+    desc: document.getElementById('cf_desc').value.trim(),
+    icon: ICONS[document.getElementById('cf_icon').value] || ICONS.custom,
+    formula,
+    resultLabel: document.getElementById('cf_resultLabel').value.trim(),
+    resultUnit: document.getElementById('cf_resultUnit').value.trim(),
+    textbookFormula: document.getElementById('cf_textbook').value.trim(),
+    diagramSvg: document.getElementById('cf_diagram').value.trim(),
+    diagramCaption: document.getElementById('cf_diagramCaption').value.trim(),
+    fields,
+    isCustom: true,
+    createdAt: editingCustomId
+      ? (customFormulas.find(f => f.id === editingCustomId)?.createdAt || Date.now())
+      : Date.now()
+  };
+}
+
+function saveCustomFormula() {
+  try {
+    const data = collectCustomFormData();
+    const idx = customFormulas.findIndex(f => f.id === data.id);
+    if (idx >= 0) customFormulas[idx] = data;
+    else customFormulas.push(data);
+    saveCustomFormulas();
+    renderHome();
+    closeCustomModal();
+    if (currentCalc && currentCalc.id === data.id) {
+      openCalculator(data.id, 'custom', true);
+    }
+    showSnackbar('Custom formula saved');
+  } catch (e) {
+    showSnackbar(e.message);
+  }
+}
+
+function closeCustomModal() {
+  document.getElementById('customModal').classList.remove('active');
+  editingCustomId = null;
+}
+
+function deleteCustomFormula(id) {
+  if (!confirm('Delete this custom formula? This cannot be undone.')) return;
+  customFormulas = customFormulas.filter(f => f.id !== id);
+  favorites = favorites.filter(f => f !== id);
+  saveCustomFormulas();
+  saveFavorites();
+  renderHome();
+  showSnackbar('Custom formula deleted');
+}
+
+/* ============ EXPORT / IMPORT ============ */
+function downloadJsonFile(dataObj, filename) {
+  const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportData(customOnly = false) {
+  const data = {
+    version: APP_VERSION,
+    format: 'piping-calc-json',
+    exportedAt: new Date().toISOString(),
+    customFormulas,
+    favorites,
+    settings: { theme }
+  };
+  if (!customOnly) data.history = calcHistory;
+  const date = new Date().toISOString().split('T')[0];
+  downloadJsonFile(data, `piping-calc-${customOnly ? 'custom' : 'full'}-${date}.json`);
+  showSnackbar(`Exported ${customOnly ? 'custom formulas' : 'all data'}`);
+}
+
+function exportSingleFormula(id) {
+  const cf = customFormulas.find(f => f.id === id);
+  if (!cf) return;
+  const safeName = cf.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+  downloadJsonFile({
+    version: APP_VERSION,
+    format: 'piping-calc-json',
+    exportedAt: new Date().toISOString(),
+    customFormulas: [cf]
+  }, `formula-${safeName || 'custom'}.json`);
+  showSnackbar('Formula exported');
+}
+
+function importData(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data || typeof data !== 'object') throw new Error('Invalid JSON format');
+
+      let importedCount = 0;
+      if (Array.isArray(data.customFormulas)) {
+        data.customFormulas.forEach(cf => {
+          if (!cf || !cf.id || !cf.name || !cf.formula || !Array.isArray(cf.fields)) return;
+          const idx = customFormulas.findIndex(f => f.id === cf.id);
+          if (idx >= 0) customFormulas[idx] = { ...customFormulas[idx], ...cf };
+          else customFormulas.push(cf);
+          importedCount++;
+        });
+        saveCustomFormulas();
+      }
+      if (Array.isArray(data.favorites)) {
+        favorites = Array.from(new Set([...favorites, ...data.favorites]));
+        saveFavorites();
+      }
+      if (Array.isArray(data.history)) {
+        calcHistory = [...data.history, ...calcHistory].slice(0, 50);
+        saveHistory();
+      }
+      if (data.settings && (data.settings.theme === 'light' || data.settings.theme === 'dark')) {
+        theme = data.settings.theme;
+        applyTheme();
+      }
+      renderHome();
+      showSnackbar(`Imported ${importedCount} custom formula(s)`);
+    } catch (err) {
+      showSnackbar('Import failed: ' + err.message);
+    }
+  };
+  reader.onerror = () => showSnackbar('Could not read file');
+  reader.readAsText(file);
+}
+
+/* ============ THEME & GLOBAL HANDLERS ============ */
 function applyTheme() {
   document.documentElement.setAttribute('data-theme', theme);
   localStorage.setItem(STORAGE_KEYS.theme, theme);
   const meta = document.getElementById('themeColorMeta');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#1d2024' : '#ecedf4');
-  updateThemeIcon();
-}
-
-function updateThemeIcon() {
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f1115' : '#f8f9ff');
   const icon = document.getElementById('themeIcon');
   icon.innerHTML = theme === 'dark'
     ? '<path d="M12 7a5 5 0 1 0 5 5 5 5 0 0 0-5-5zm0-5V0h1v2h-1zm0 20v2h1v-2h-1zM4.22 4.22l1.42 1.42-.71.71-1.42-1.42.71-.71zM18.36 18.36l1.42 1.42-.71.71-1.42-1.42.71-.71zM1 11h2v1H1v-1zm20 0h2v1h-2v-1zM4.22 19.78l1.42-1.42.71.71-1.42 1.42-.71-.71zM18.36 5.64l1.42-1.42.71.71-1.42 1.42-.71-.71z"/>'
@@ -1665,28 +1901,9 @@ document.getElementById('themeToggle').addEventListener('click', () => {
   applyTheme();
 });
 
-/* ============ MODAL & CONNECTIVITY HANDLERS ============ */
-document.getElementById('importBtn').addEventListener('click', () => {
-  document.getElementById('ioModal').classList.add('active');
-});
-document.getElementById('ioModalClose').addEventListener('click', () => {
-  document.getElementById('ioModal').classList.remove('active');
-});
-document.getElementById('ioModal').addEventListener('click', (e) => {
-  if (e.target.id === 'ioModal') document.getElementById('ioModal').classList.remove('active');
-});
-document.getElementById('exportAllBtn').addEventListener('click', () => exportData(false));
-document.getElementById('exportCustomOnlyBtn').addEventListener('click', () => exportData(true));
-document.getElementById('importFileBtn').addEventListener('click', () => {
-  document.getElementById('importFile').click();
-});
-document.getElementById('importFile').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (file) importData(file);
-  e.target.value = '';
-});
-
-document.getElementById('addCustomBtn').addEventListener('click', () => openCustomModal());
+document.getElementById('fabNewFormula').addEventListener('click', () => openCustomModal());
+document.getElementById('addCustomInlineBtn').addEventListener('click', () => openCustomModal());
+document.getElementById('openCustomFromToolsBtn').addEventListener('click', () => openCustomModal());
 document.getElementById('customModalClose').addEventListener('click', closeCustomModal);
 document.getElementById('customCancelBtn').addEventListener('click', closeCustomModal);
 document.getElementById('customSaveBtn').addEventListener('click', saveCustomFormula);
@@ -1694,7 +1911,16 @@ document.getElementById('customModal').addEventListener('click', (e) => {
   if (e.target.id === 'customModal') closeCustomModal();
 });
 
-window.addEventListener('offline', () => showSnackbar('Offline mode — calculators still work'));
+document.getElementById('exportAllBtn').addEventListener('click', () => exportData(false));
+document.getElementById('exportCustomOnlyBtn').addEventListener('click', () => exportData(true));
+document.getElementById('importFileBtn').addEventListener('click', () => document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) importData(file);
+  e.target.value = '';
+});
+
+window.addEventListener('offline', () => showSnackbar('Offline mode — all calculators work'));
 window.addEventListener('online', () => showSnackbar('Back online'));
 
 let snackbarTimer = null;
@@ -1713,3 +1939,5 @@ document.addEventListener('keydown', (e) => {
 /* ============ INIT ============ */
 applyTheme();
 renderHome();
+renderPipeChart();
+updateUnitConverter();
